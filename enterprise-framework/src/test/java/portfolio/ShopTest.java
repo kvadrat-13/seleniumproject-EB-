@@ -11,7 +11,7 @@ public class ShopTest {
  private final ThreadLocal<WebDriver> drivers=new ThreadLocal<>();
  private final ThreadLocal<ShopPage> pages=new ThreadLocal<>();
  private ShopPage shop(){return pages.get();}
- @BeforeMethod public void setup() throws Exception {WebDriver d=DriverFactory.create();drivers.set(d);ShopPage p=new ShopPage(d);pages.set(p);p.open(getClass().getResource("/shop.html").toURI().toString());}
+ @BeforeMethod public void setup() throws Exception {WebDriver d=DriverFactory.create();drivers.set(d);ShopPage p=new ShopPage(d);pages.set(p);p.open(Fixture.url());}
  @AfterMethod(alwaysRun=true) public void teardown(ITestResult result){WebDriver d=drivers.get();try{if(d!=null&&!result.isSuccess()){try{Path dir=Files.createDirectories(Path.of("target","screenshots"));Files.write(dir.resolve(result.getName()+"-"+UUID.randomUUID()+".png"),((TakesScreenshot)d).getScreenshotAs(OutputType.BYTES));}catch(Exception e){LOG.warning("Screenshot unavailable: "+e.getMessage());}}}finally{try{if(d!=null)d.quit();}finally{drivers.remove();pages.remove();}}}
  @Test(groups="smoke") public void validLogin(){shop().login("demo","demo-pass");assertTrue(shop().catalogVisible());}
  @DataProvider(parallel=true) public Object[][] invalidCredentials(){return new Object[][]{{"demo","wrong"},{"unknown","demo-pass"},{"",""},{"demo",""},{"","demo-pass"}};}
