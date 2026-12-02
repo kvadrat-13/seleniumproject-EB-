@@ -18,4 +18,7 @@ public class ShopTest {
  @Test(groups="regression",dataProvider="invalidCredentials") public void rejectedLogin(String user,String password){shop().login(user,password);assertEquals(shop().error(),"Invalid credentials");assertFalse(shop().catalogVisible());}
  @Test(groups="regression") public void cartQuantity(){shop().login("demo","demo-pass");shop().click("add");shop().click("add");assertEquals(shop().text("count"),"2");shop().click("remove");assertEquals(shop().text("count"),"1");}
  @Test(groups="regression") public void checkoutAndLogout(){shop().login("demo","demo-pass");shop().click("add");shop().click("checkout");assertEquals(shop().text("receipt"),"Order confirmed");assertEquals(shop().text("count"),"0");shop().click("logout");assertFalse(shop().catalogVisible());}
+ @Test(groups="regression") public void logoutClearsCartAndCredentials(){shop().login("demo","demo-pass");shop().click("add");shop().click("logout");shop().login("demo","demo-pass");assertEquals(shop().text("count"),"0");}
+ @Test(groups="regression") public void repeatedCheckoutDoesNotReuseCart(){shop().login("demo","demo-pass");shop().click("add");shop().click("checkout");assertEquals(shop().text("receipt"),"Order confirmed");shop().click("checkout");assertEquals(shop().text("receipt"),"Cart is empty");}
+ @Test(groups="regression") public void retryAfterRejectedLogin(){shop().login("demo","wrong");assertEquals(shop().error(),"Invalid credentials");shop().clearCredentials();shop().login("demo","demo-pass");assertTrue(shop().catalogVisible());}
 }

@@ -11,4 +11,5 @@ public final class ShopPage {
  public String error(){return wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("error"))).getText();}
  public void click(String id){wait.until(ExpectedConditions.elementToBeClickable(By.id(id))).click();}
  public String text(String id){return wait.until(ExpectedConditions.visibilityOfElementLocated(By.id(id))).getText();}
+ public void clearCredentials(){driver.findElement(By.id("user")).clear();driver.findElement(By.id("password")).clear();}
 }
