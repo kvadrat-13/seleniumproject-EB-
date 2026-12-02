@@ -1,0 +1,9 @@
+pipeline {
+ agent any
+ stages {
+  stage('Test') {
+   steps { dir('enterprise-framework') { sh 'mvn -B clean test -Dheadless=true' } }
+  }
+ }
+ post { always { junit 'enterprise-framework/target/surefire-reports/TEST-*.xml'; archiveArtifacts artifacts: 'enterprise-framework/target/screenshots/*.png', allowEmptyArchive: true } }
+}

@@ -1,0 +1,30 @@
+name: Enterprise Selenium
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: enterprise-framework/pom.xml
+      - run: mvn -B -f enterprise-framework/pom.xml clean test -Dbrowser=${{ matrix.browser }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: reports-${{ matrix.browser }}
+          path: |
+            enterprise-framework/target/surefire-reports
+            enterprise-framework/target/screenshots
