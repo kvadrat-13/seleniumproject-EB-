@@ -1,13 +1,21 @@
 package portfolio;
-import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.*;
+import org.testng.ITestResult;
 import org.testng.annotations.*;
+import java.nio.file.*;
+import java.util.UUID;
+import java.util.logging.Logger;
 import static org.testng.Assert.*;
 public class ShopTest {
- private WebDriver driver; private ShopPage shop;
- @BeforeMethod public void setup() throws Exception {driver=DriverFactory.create();shop=new ShopPage(driver);shop.open(getClass().getResource("/shop.html").toURI().toString());}
- @AfterMethod(alwaysRun=true) public void teardown(){if(driver!=null)driver.quit();}
- @Test(groups="smoke") public void validLogin(){shop.login("demo","demo-pass");assertTrue(shop.catalogVisible());}
- @DataProvider public Object[][] invalidCredentials(){return new Object[][]{{"demo","wrong"},{"unknown","demo-pass"},{"",""},{"demo",""},{"","demo-pass"}};}
- @Test(groups="regression",dataProvider="invalidCredentials") public void rejectedLogin(String user,String password){shop.login(user,password);assertEquals(shop.error(),"Invalid credentials");assertFalse(shop.catalogVisible());}
- @Test(groups="regression") public void cartQuantity(){shop.login("demo","demo-pass");shop.click("add");shop.click("add");assertEquals(shop.text("count"),"2");shop.click("remove");assertEquals(shop.text("count"),"1");}
+ private static final Logger LOG=Logger.getLogger(ShopTest.class.getName());
+ private final ThreadLocal<WebDriver> drivers=new ThreadLocal<>();
+ private final ThreadLocal<ShopPage> pages=new ThreadLocal<>();
+ private ShopPage shop(){return pages.get();}
+ @BeforeMethod public void setup() throws Exception {WebDriver d=DriverFactory.create();drivers.set(d);ShopPage p=new ShopPage(d);pages.set(p);p.open(getClass().getResource("/shop.html").toURI().toString());}
+ @AfterMethod(alwaysRun=true) public void teardown(ITestResult result){WebDriver d=drivers.get();try{if(d!=null&&!result.isSuccess()){try{Path dir=Files.createDirectories(Path.of("target","screenshots"));Files.write(dir.resolve(result.getName()+"-"+UUID.randomUUID()+".png"),((TakesScreenshot)d).getScreenshotAs(OutputType.BYTES));}catch(Exception e){LOG.warning("Screenshot unavailable: "+e.getMessage());}}}finally{try{if(d!=null)d.quit();}finally{drivers.remove();pages.remove();}}}
+ @Test(groups="smoke") public void validLogin(){shop().login("demo","demo-pass");assertTrue(shop().catalogVisible());}
+ @DataProvider(parallel=true) public Object[][] invalidCredentials(){return new Object[][]{{"demo","wrong"},{"unknown","demo-pass"},{"",""},{"demo",""},{"","demo-pass"}};}
+ @Test(groups="regression",dataProvider="invalidCredentials") public void rejectedLogin(String user,String password){shop().login(user,password);assertEquals(shop().error(),"Invalid credentials");assertFalse(shop().catalogVisible());}
+ @Test(groups="regression") public void cartQuantity(){shop().login("demo","demo-pass");shop().click("add");shop().click("add");assertEquals(shop().text("count"),"2");shop().click("remove");assertEquals(shop().text("count"),"1");}
+ @Test(groups="regression") public void checkoutAndLogout(){shop().login("demo","demo-pass");shop().click("add");shop().click("checkout");assertEquals(shop().text("receipt"),"Order confirmed");assertEquals(shop().text("count"),"0");shop().click("logout");assertFalse(shop().catalogVisible());}
 }
